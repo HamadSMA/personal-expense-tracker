@@ -58,6 +58,18 @@ builder.Services.AddCors(options =>
             .WithExposedHeaders("Location")
     );
 });
+
+foreach (var service in builder.Services)
+{
+    if (service.ServiceType.FullName?.StartsWith("Finance.") == true)
+    {
+        Console.WriteLine(
+            $"Service: {service.ServiceType.Name}, "
+                + $"Implementation: {service.ImplementationType?.Name ?? "Factory"}, "
+                + $"Lifetime: {service.Lifetime}"
+        );
+    }
+}
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

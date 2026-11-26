@@ -14,13 +14,11 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
 
         builder.Property(u => u.ExternalIdentityId).IsRequired().HasMaxLength(200);
 
-        builder.Property(u => u.Email).IsRequired().HasMaxLength(256);
+        builder.Property(u => u.Email).HasMaxLength(256);
 
         builder.Property(u => u.CreatedAt).IsRequired();
 
         builder.HasIndex(u => u.ExternalIdentityId).IsUnique();
-
-        builder.HasIndex(u => u.Email).IsUnique();
 
         builder
             .HasMany(u => u.Expenses)

@@ -34,7 +34,7 @@ public class UserService(IFinanceDbContext db)
         {
             Id = Guid.NewGuid(),
             ExternalIdentityId = externalIdentityId,
-            Email = email ?? "",
+            Email = email,
             CreatedAt = DateTime.UtcNow
         };
 

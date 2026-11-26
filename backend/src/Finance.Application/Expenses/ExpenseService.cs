@@ -20,8 +20,10 @@ public class ExpenseService(IFinanceDbContext db)
         CancellationToken ct
     )
     {
+        // Base query: only this user's expenses. Read-only, so EF Core does not need to track them.
         var expenses = db.Expenses.AsNoTracking().Where(e => e.UserId == userId);
 
+        // Filtering: each filter is optional and is only applied when the caller provided it.
         if (query.CategoryId is int categoryId)
             expenses = expenses.Where(e => e.CategoryId == categoryId);
 
@@ -44,12 +46,14 @@ public class ExpenseService(IFinanceDbContext db)
             expenses = expenses.Where(e => e.Description.ToLower().Contains(search));
         }
 
+        // Sort direction: newest or largest first, unless the caller explicitly asks for "asc".
         var descending = !string.Equals(
             query.SortDirection,
             "asc",
             StringComparison.OrdinalIgnoreCase
         );
 
+        // Sorting: order by the requested column, falling back to the expense date.
         expenses = query.SortBy?.ToLowerInvariant() switch
         {
             "amount"
@@ -66,10 +70,13 @@ public class ExpenseService(IFinanceDbContext db)
                     : expenses.OrderBy(e => e.ExpenseDate),
         };
 
+        // Pagination: turn the requested page and page size into valid values.
         var (page, pageSize) = Paging.Normalize(query.Page, query.PageSize);
 
+        // Count all expenses matching the filters, before paging limits the results.
         var totalCount = await expenses.CountAsync(ct);
 
+        // Fetch only the requested page and project each expense into the response shape.
         var items = await expenses
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
@@ -85,6 +92,7 @@ public class ExpenseService(IFinanceDbContext db)
             ))
             .ToListAsync(ct);
 
+        // Return the page of items along with the paging details the client needs.
         return new PagedResult<ExpenseResponse>(
             items,
             page,
