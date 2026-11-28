@@ -22,7 +22,9 @@ builder
     {
         options.Authority = builder.Configuration["Jwt:Authority"];
         options.Audience = builder.Configuration["Jwt:Audience"];
-        options.RequireHttpsMetadata = false;
+        options.RequireHttpsMetadata = builder.Configuration.GetValue<bool>("Jwt:RequireHttpsMetadata");
+        var metadata = builder.Configuration["Jwt:MetadataAddress"];
+        if (!string.IsNullOrWhiteSpace(metadata)) options.MetadataAddress = metadata;
         options.MapInboundClaims = false;
         options.TokenValidationParameters = new TokenValidationParameters
         {
@@ -79,7 +81,7 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference();
 }
 app.UseExceptionHandler();
-app.UseHttpsRedirection();
+if (!builder.Configuration.GetValue<bool>("BehindTunnel")) app.UseHttpsRedirection();
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();

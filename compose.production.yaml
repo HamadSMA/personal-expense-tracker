@@ -1,0 +1,106 @@
+name: expense-production
+services:
+  web:
+    build:
+      context: ./frontend/finance-web
+      target: final
+      args:
+        VITE_API_BASE_URL: https://expense-api.hamadalaslani.dev
+        VITE_OIDC_AUTHORITY: https://expense-auth.hamadalaslani.dev/realms/finance
+        VITE_OIDC_CLIENT_ID: finance-web
+    restart: unless-stopped
+  api:
+    build:
+      context: ./backend
+      target: final
+    restart: unless-stopped
+    environment:
+      Cors__AllowedOrigins__0: https://expense.hamadalaslani.dev
+      ConnectionStrings__FinanceDb: Host=db;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}
+      Jwt__Authority: https://expense-auth.hamadalaslani.dev/realms/finance
+      Jwt__MetadataAddress: http://keycloak:8080/realms/finance/.well-known/openid-configuration
+      Jwt__RequireHttpsMetadata: "false"
+      Jwt__Audience: finance-api
+      BehindTunnel: "true"
+    depends_on:
+      demo-reset:
+        condition: service_healthy
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - db-data:/var/lib/postgresql
+      - ./database-init.sql:/docker-entrypoint-initdb.d/database-init.sql:ro
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  demo-reset:
+    image: postgres:18
+    restart: unless-stopped
+    entrypoint: [sh, /reset-loop.sh]
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./production/reset-demo.sql:/reset-demo.sql:ro
+      - ./production/reset-loop.sh:/reset-loop.sh:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD-SHELL, 'test -f /tmp/demo-ready']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  auth-db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+    volumes:
+      - auth-db-data:/var/lib/postgresql
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U keycloak -d keycloak']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.7
+    command: start --import-realm
+    restart: unless-stopped
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://auth-db:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      KC_HOSTNAME: https://expense-auth.hamadalaslani.dev
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+    volumes:
+      - ./keycloak/finance-production-realm.json:/opt/keycloak/data/import/finance-realm.json:ro
+      - ./keycloak/themes/finance-demo:/opt/keycloak/themes/finance-demo:ro
+    depends_on:
+      auth-db:
+        condition: service_healthy
+  auth-proxy:
+    image: nginxinc/nginx-unprivileged:stable-alpine
+    restart: unless-stopped
+    volumes:
+      - ./production/auth-proxy.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - keycloak
+volumes:
+  db-data:
+  auth-db-data:
