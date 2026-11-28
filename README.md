@@ -104,7 +104,19 @@ cd frontend/finance-web && npm ci && npm test
 - **Backend:** xUnit, with integration tests that run the actual API against PostgreSQL through Testcontainers. These cover CRUD operations, validation, filtering, pagination, dashboard calculations and access restrictions between users.
 - **Frontend:** Vitest and React Testing Library tests for components, forms, API behavior and routing-related functionality.
 
-GitHub Actions automates builds, tests and container image publishing. Real sign-in isn't tested yet. The application currently runs locally and is not deployed.
+GitHub Actions automates builds, tests and container image publishing. Real sign-in isn't tested yet. Deployment is manual (see [Deployment](#deployment)).
+
+## Deployment
+
+The public demo is self-hosted on my personal Windows PC, running in Docker on WSL 2. A Cloudflare Tunnel makes it reachable from the internet without opening any ports. The production configuration is in the [`feat/production-deployment`](https://github.com/HamadSMA/personal-expense-tracker/tree/feat/production-deployment) branch.
+
+```mermaid
+flowchart LR
+    B("Browser") --> CF("Cloudflare") --> T("Cloudflare Tunnel") --> D("Docker on WSL 2<br/>(Windows PC)")
+
+    classDef box fill:#1e3a5f,stroke:#3b5b85,color:#dbeafe
+    class B,CF,T,D box
+```
 
 ## License
 
