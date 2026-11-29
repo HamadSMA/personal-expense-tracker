@@ -6,10 +6,8 @@ import ExpensesPage from "./pages/ExpensesPage";
 import ExpenseDetailPage from "./pages/ExpenseDetailPage";
 import ExpenseFormPage from "./pages/ExpenseFormPage";
 import NotFoundPage from "./pages/NotFoundPage";
-import SignedOutPage from "./pages/SignedOutPage";
 
 export const router = createBrowserRouter([
-  { path: "/signed-out", element: <SignedOutPage /> },
   {
     element: <RequireAuth />,
     children: [
