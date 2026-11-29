@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { useAuth } from "react-oidc-context";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -34,6 +34,7 @@ function renderProtected() {
 
 afterEach(() => {
   vi.clearAllMocks();
+  vi.useRealTimers();
   window.history.pushState({}, "", "/");
 });
 
@@ -44,9 +45,22 @@ describe("RequireAuth", () => {
     expect(screen.getByText("Protected")).toBeInTheDocument();
   });
 
-  it("shows signing in while loading and does not redirect", () => {
+  it("renders nothing while auth is still resolving, to avoid a loading flash", () => {
+    mockAuth({ isLoading: true });
+    renderProtected();
+    expect(screen.queryByText(/signing in/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("Protected")).not.toBeInTheDocument();
+  });
+
+  it("shows signing in once loading takes longer than the flash delay", () => {
+    vi.useFakeTimers();
     const signinRedirect = mockAuth({ isLoading: true });
     renderProtected();
+
+    act(() => {
+      vi.advanceTimersByTime(250);
+    });
+
     expect(screen.getByText(/signing in/i)).toBeInTheDocument();
     expect(screen.queryByText("Protected")).not.toBeInTheDocument();
     expect(signinRedirect).not.toHaveBeenCalled();
