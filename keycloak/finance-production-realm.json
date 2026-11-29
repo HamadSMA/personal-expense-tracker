@@ -745,7 +745,7 @@
       "protocol": "openid-connect",
       "attributes": {
         "realm_client": "false",
-        "post.logout.redirect.uris": "https://expense.hamadalaslani.dev/",
+        "post.logout.redirect.uris": "https://expense.hamadalaslani.dev/##https://expense.hamadalaslani.dev/signed-out",
         "oidc.ciba.grant.enabled": "false",
         "backchannel.logout.session.required": "true",
         "standard.token.exchange.enabled": "false",
