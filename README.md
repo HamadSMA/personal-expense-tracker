@@ -1,5 +1,7 @@
 # Personal Expense Tracker
 
+## [Try the live demo ↗](https://expense.hamadalaslani.dev/)
+
 [![CI](https://github.com/HamadSMA/personal-expense-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/HamadSMA/personal-expense-tracker/actions/workflows/ci.yml)
 
 A full-stack app for recording expenses, built with ASP.NET Core, React, TypeScript and PostgreSQL, with sign-in through Keycloak. Each user only gets their own expenses.
